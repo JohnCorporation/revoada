@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b1a0e">
+<title>Revoada — Operador</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{--bg:#f6efe3;--card:#fff;--ink:#2b1a0e;--muted:#7a6552;--accent:#d7263d;--ok:#1f9d55;--line:#e7dccb}
+  html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  body{padding:max(14px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom));max-width:560px;margin:0 auto}
+  h1{font-size:24px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .pill{font-size:13px;font-weight:700;padding:5px 10px;border-radius:999px;background:#eee}
+  .pill.ok{background:#d6f5e3;color:#11683a}.pill.bad{background:#ffe0e0;color:#a01616}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px}
+  button{font:inherit;border:0;border-radius:14px;cursor:pointer}
+  .big{width:100%;padding:18px;font-size:22px;font-weight:900;background:var(--accent);color:#fff}
+  .big:disabled{background:#cbbfae}
+  .stepper{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+  .stepper button{width:56px;height:56px;font-size:28px;font-weight:900;background:#f0e6d6;color:var(--ink)}
+  .stepper .n{font-size:40px;font-weight:900;text-align:center;flex:1;line-height:1}
+  .stepper .n small{display:block;font-size:14px;color:var(--muted);font-weight:700;margin-top:4px}
+  .msg{min-height:20px;font-size:15px;font-weight:700;margin-top:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .tile{background:#fbf7f0;border-radius:14px;padding:12px}
+  .tile b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+  .tile span{font-size:13px;color:var(--muted);font-weight:600}
+  .tile.wide{grid-column:1/-1}
+  .tally{display:flex;gap:10px}
+  .tally button{flex:1;padding:16px;font-size:18px;font-weight:800;background:#f0e6d6;color:var(--ink)}
+  .tally button.minus{flex:0 0 64px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;min-height:28px}
+  .chip{padding:4px 10px;border-radius:999px;color:#fff;font-weight:700;font-size:14px}
+  .log{list-style:none;font-size:15px}
+  .log li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+  a.csv{display:block;text-align:center;padding:14px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;text-decoration:none}
+  #login{display:flex;flex-direction:column;gap:12px;margin-top:20vh}
+  #login input{font:inherit;font-size:28px;padding:14px;border-radius:14px;border:2px solid var(--line);text-align:center;letter-spacing:.3em}
+  #panel{display:none}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>🤠 Painel do operador</h1>
+  <input id="pin" inputmode="numeric" type="password" placeholder="PIN" autocomplete="off">
+  <button class="big" id="enter">Entrar</button>
+  <div class="msg" id="lmsg"></div>
+</section>
+
+<section id="panel">
+  <h1>🤠 Revoada <span class="pill" id="conn">…</span></h1>
+
+  <div class="card">
+    <h2>Liberar partida</h2>
+    <div class="chips" id="chips"></div>
+    <div class="stepper" style="margin-top:12px">
+      <button id="minus">−</button>
+      <div class="n"><span id="paid">1</span><small id="paidval">jogador pago · R$ 5</small></div>
+      <button id="plus">+</button>
+    </div>
+    <button class="big" id="release">▶ Liberar partida</button>
+    <div class="msg" id="rmsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Funil de hoje</h2>
+    <div class="tally" style="margin-bottom:12px">
+      <button id="look">👀 +1 parou para olhar</button>
+      <button class="minus" id="unlook">−1</button>
+    </div>
+    <div class="grid">
+      <div class="tile"><b id="s-look">0</b><span>pararam para olhar</span></div>
+      <div class="tile"><b id="s-qr">0</b><span>abriram o QR code</span></div>
+      <div class="tile"><b id="s-join">0</b><span>celulares que entraram</span></div>
+      <div class="tile"><b id="s-rounds">0</b><span>partidas</span></div>
+      <div class="tile"><b id="s-paid">0</b><span>jogadores pagos</span></div>
+      <div class="tile"><b id="s-replay">0</b><span>jogaram de novo</span></div>
+      <div class="tile wide"><b id="s-rev">R$ 0</b><span>receita de hoje</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Últimas partidas</h2>
+    <ul class="log" id="log"><li><span>Nenhuma ainda</span></li></ul>
+  </div>
+
+  <a class="csv" id="csv" href="#">⬇ Baixar planilha (todos os dias)</a>
+</section>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const socket = io({ transports: ['websocket'] });
+  const store = { get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { sessionStorage.setItem(k,v); } catch(e){} } };
+  const brl = (v) => 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  let pin = '', price = 5, paid = 1, touched = false, last = null;
+
+  function login(p){
+    socket.emit('op:login', p, (r) => {
+      if (!r || !r.ok) { $('lmsg').textContent = 'PIN incorreto'; return; }
+      pin = p; store.set('pin', p);
+      $('login').style.display = 'none'; $('panel').style.display = 'block';
+      $('csv').href = '/op/stats.csv?pin=' + encodeURIComponent(pin);
+    });
+  }
+  $('enter').onclick = () => login($('pin').value.trim());
+  $('pin').addEventListener('keydown', (e) => { if (e.key === 'Enter') login($('pin').value.trim()); });
+  socket.on('connect', () => { const p = pin || store.get('pin'); if (p) login(p); $('conn').textContent = 'conectado'; });
+  socket.on('disconnect', () => { $('conn').textContent = 'sem conexão'; $('conn').className = 'pill bad'; });
+
+  function renderPaid(){
+    $('paid').textContent = paid;
+    $('paidval').textContent = `jogador${paid === 1 ? '' : 'es'} pago${paid === 1 ? '' : 's'} · ${brl(paid * price)}`;
+  }
+  $('minus').onclick = () => { touched = true; paid = Math.max(0, paid - 1); renderPaid(); };
+  $('plus').onclick = () => { touched = true; paid = Math.min(8, paid + 1); renderPaid(); };
+
+  $('release').onclick = () => {
+    $('release').disabled = true;
+    socket.emit('op:release', paid, (r) => {
+      $('release').disabled = false;
+      $('rmsg').style.color = r && r.ok ? 'var(--ok)' : 'var(--accent)';
+      $('rmsg').textContent = r && r.ok ? `Partida liberada (${paid} pago${paid === 1 ? '' : 's'}). O cowboy vai explicar as regras.` : (r && r.msg) || 'Não foi possível liberar.';
+      touched = false;
+      try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
+    });
+  };
+  $('look').onclick = () => { socket.emit('op:tally', 1); try { navigator.vibrate && navigator.vibrate(15); } catch (e) {} };
+  $('unlook').onclick = () => socket.emit('op:tally', -1);
+
+  socket.on('stats', (s) => {
+    last = s; price = s.price;
+    const live = s.screens > 0;
+    $('conn').textContent = live ? 'telão ligado' : 'telão desligado';
+    $('conn').className = 'pill ' + (live ? 'ok' : 'bad');
+    $('chips').innerHTML = s.players.length
+      ? s.players.map((p) => `<span class="chip" style="background:${p.color}">${p.name.replace(/[&<>"]/g, '')}</span>`).join('')
+      : '<span style="color:var(--muted);font-weight:600">Ninguém conectado ainda</span>';
+    if (!touched) paid = Math.max(1, s.players.length);
+    renderPaid();
+    const busy = s.game === 'playing' || s.game === 'intro';
+    $('release').textContent = busy ? '⏳ Partida em andamento' : '▶ Liberar partida';
+    $('release').disabled = busy || !live || !s.players.length;
+    $('s-look').textContent = s.lookers; $('s-qr').textContent = s.qrOpens; $('s-join').textContent = s.joined;
+    $('s-rounds').textContent = s.rounds; $('s-paid').textContent = s.paidPlayers; $('s-replay').textContent = s.replays;
+    $('s-rev').textContent = brl(s.revenue);
+    $('log').innerHTML = s.log.length
+      ? s.log.map((l) => `<li><span>${l.time} · ${l.paid} pago${l.paid === 1 ? '' : 's'} / ${l.players} jogando</span><span>${(l.top || '…').replace(/[&<>"]/g, '')}</span></li>`).join('')
+      : '<li><span>Nenhuma ainda</span></li>';
+  });
+})();
+</script>
+</body>
+</html>
